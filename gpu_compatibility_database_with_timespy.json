@@ -1,0 +1,3733 @@
+{
+  "database_info": {
+    "name": "Desktop GPU Compatibility Database",
+    "file_name": "gpu_compatibility_database_with_timespy.json",
+    "version": "1.3.0",
+    "created_date": "2026-11-18",
+    "language": "ko-KR",
+    "scope": "NVIDIA GeForce RTX desktop GPUs from RTX 2060 through RTX 5090; AMD Radeon RX 7000 and RX 9000 desktop GPUs through the RX 9070 XT tier.",
+    "record_count": 55,
+    "important_warning": "GPU model-level reference specifications are not identical to every partner card. Board power, connector count, clock, physical length, height and thickness can differ by ASUS/MSI/GIGABYTE/ASRock/Sapphire/PowerColor/XFX/Zotac etc. Verify the exact retail model before purchase.",
+    "updated_date": "2026-11-23",
+    "changelog": [
+      "1.1.0: 공통 상태 코드(dict)로 통일, pcie_generations를 mb DB와 같은 dict로 변경, interface.generation_num/generation_label/physical_lanes 추가, power.connector_options(구조화된 전원 커넥터) 추가",
+      "1.2.0: 메인보드 DB 조인을 칩셋 DB 조인(join_with_chipset_database)으로 변경, 샘플을 칩셋 기준으로 수정",
+      "1.3.0: gpu_catalog 각 레코드에 benchmarks.timespy_score(3DMark Time Spy 점수, 타스) 추가"
+    ]
+  },
+  "compatibility_schema": {
+    "join_with_cpu_database": {
+      "database_file": "pc_compatibility_database_v1_1.json",
+      "join_target": "cpu_catalog[].id or user-entered installed CPU model",
+      "rule": "GPU compatibility is not determined by CPU socket or system DDR type. CPU/GPU pairing may be used for a separate performance-balance or bottleneck advisory, not a physical compatibility pass/fail result."
+    },
+    "memory_note": "GPU VRAM (GDDR6/GDDR6X/GDDR7) is soldered onto the graphics card. It is separate from system memory (DDR4/DDR5) and does not need to match motherboard DDR generation.",
+    "psu_join": "Compare power.recommended_system_psu_w with detected PSU wattage and power.reference_power_connectors with available PSU cables. PSU wattage alone is insufficient; 12V capacity, PSU quality, cable type, and transient loads also matter.",
+    "case_join": "Compare physical_card.length_mm and thickness_slots with case clearance and free expansion slots. If case model or exact AIB GPU model is unknown, physical fit must be UNKNOWN, not COMPATIBLE.",
+    "power_connector_options": "power.connector_options는 대안(OR)의 배열이며, 각 대안 안의 항목은 모두 필요(AND)하다. count가 null이면 제조사/보드별로 다르다. reference_power_connectors 원문 문자열은 사람이 읽는 용도로 유지한다.",
+    "join_with_chipset_database": {
+      "database_file": "chipset_compatibility_database.json",
+      "join_target": "chipset_catalog[].pcie",
+      "gpu_fields": [
+        "interface.generation_num",
+        "interface.lanes",
+        "interface.physical_lanes"
+      ],
+      "chipset_fields": [
+        "pcie.cpu_slot_generation_ceiling_num",
+        "pcie.primary_gpu_slot.physical_lanes",
+        "pcie.primary_gpu_slot.electrical_lanes_typical"
+      ],
+      "rule": "칩셋 단위 DB는 보드별 슬롯 정보를 갖지 않으므로 CPU 직결 주 그래픽 슬롯(x16)을 가정한다. 링크 속도는 GPU, 칩셋 상한, CPU 중 가장 낮은 PCIe 세대로 정해진다. 보드별 실제 슬롯 배선은 구매 전 제조사 사양으로 확인한다.",
+      "normalized_comparison": {
+        "slot_fit": "gpu.interface.physical_lanes <= chipset.pcie.primary_gpu_slot.physical_lanes",
+        "effective_generation": "min(gpu.interface.generation_num, chipset.pcie.cpu_slot_generation_ceiling_num, cpu_pcie_reference_rules[].cpu_pcie_generation_num)",
+        "effective_lanes": "min(gpu.interface.lanes, chipset.pcie.primary_gpu_slot.electrical_lanes_typical)",
+        "note": "ceiling 또는 CPU PCIe 세대가 null이면 UNKNOWN. 문자열 필드가 아니라 숫자 필드를 사용한다."
+      }
+    }
+  },
+  "gpu_catalog": [
+    {
+      "id": "nvidia_rtx_2060_6gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 20 Series",
+      "generation": 20,
+      "model": "RTX 2060 6GB",
+      "variant": "6GB",
+      "architecture": "Turing",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 1920
+      },
+      "vram": {
+        "capacity_gb": 6,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 192,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 336
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "3.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 3.0,
+        "generation_label": "PCIe 3.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 160,
+        "recommended_system_psu_w": 500,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 7583
+      }
+    },
+    {
+      "id": "nvidia_rtx_2060_12gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 20 Series",
+      "generation": 20,
+      "model": "RTX 2060 12GB",
+      "variant": "12GB",
+      "architecture": "Turing",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 2176
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 192,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 336
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "3.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 3.0,
+        "generation_label": "PCIe 3.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 185,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "12GB 리프레시 SKU. 보드 파트너에 따라 전원 요구가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 8042
+      }
+    },
+    {
+      "id": "nvidia_rtx_2060_super",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 20 Series",
+      "generation": 20,
+      "model": "RTX 2060 SUPER",
+      "variant": null,
+      "architecture": "Turing",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 2176
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "3.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 3.0,
+        "generation_label": "PCIe 3.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 175,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 8845
+      }
+    },
+    {
+      "id": "nvidia_rtx_2070",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 20 Series",
+      "generation": 20,
+      "model": "RTX 2070",
+      "variant": null,
+      "architecture": "Turing",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 2304
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "3.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 3.0,
+        "generation_label": "PCIe 3.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 185,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 9289
+      }
+    },
+    {
+      "id": "nvidia_rtx_2070_super",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 20 Series",
+      "generation": 20,
+      "model": "RTX 2070 SUPER",
+      "variant": null,
+      "architecture": "Turing",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 2560
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "3.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 3.0,
+        "generation_label": "PCIe 3.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 215,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "1x 8-pin",
+          "1x 6-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            },
+            {
+              "type": "PCIe 6-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 10252
+      }
+    },
+    {
+      "id": "nvidia_rtx_2080",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 20 Series",
+      "generation": 20,
+      "model": "RTX 2080",
+      "variant": null,
+      "architecture": "Turing",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 2944
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "3.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 3.0,
+        "generation_label": "PCIe 3.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 225,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "1x 8-pin",
+          "1x 6-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            },
+            {
+              "type": "PCIe 6-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 11194
+      }
+    },
+    {
+      "id": "nvidia_rtx_2080_super",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 20 Series",
+      "generation": 20,
+      "model": "RTX 2080 SUPER",
+      "variant": null,
+      "architecture": "Turing",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 3072
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 15.5,
+        "bandwidth_gb_s": 496
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "3.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 3.0,
+        "generation_label": "PCIe 3.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 250,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 11726
+      }
+    },
+    {
+      "id": "nvidia_rtx_2080_ti",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 20 Series",
+      "generation": 20,
+      "model": "RTX 2080 Ti",
+      "variant": null,
+      "architecture": "Turing",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 4352
+      },
+      "vram": {
+        "capacity_gb": 11,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 352,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 616
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "3.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 3.0,
+        "generation_label": "PCIe 3.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 260,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 14478
+      }
+    },
+    {
+      "id": "nvidia_rtx_3050_6gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3050 6GB",
+      "variant": "6GB",
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 2304
+      },
+      "vram": {
+        "capacity_gb": 6,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 96,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 168
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 70,
+        "recommended_system_psu_w": 300,
+        "reference_power_connectors": [],
+        "connector_options": [],
+        "no_external_power_connector": true
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 4842
+      }
+    },
+    {
+      "id": "nvidia_rtx_3050_8gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3050 8GB",
+      "variant": "8GB",
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 2560
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 224
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 130,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 6202
+      }
+    },
+    {
+      "id": "nvidia_rtx_3060_8gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3060 8GB",
+      "variant": "8GB",
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 3584
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 15,
+        "bandwidth_gb_s": 240
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 170,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 7198
+      }
+    },
+    {
+      "id": "nvidia_rtx_3060_12gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3060 12GB",
+      "variant": "12GB",
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 3584
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 192,
+        "speed_gbps": 15,
+        "bandwidth_gb_s": 360
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 170,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 8782
+      }
+    },
+    {
+      "id": "nvidia_rtx_3060_ti",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3060 Ti",
+      "variant": null,
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 4864
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 200,
+        "recommended_system_psu_w": 600,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "기본 GDDR6 버전 기준. 일부 제조사/리비전에는 GDDR6X 버전이 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 11885
+      }
+    },
+    {
+      "id": "nvidia_rtx_3070",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3070",
+      "variant": null,
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 5888
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 14,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 220,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 13572
+      }
+    },
+    {
+      "id": "nvidia_rtx_3070_ti",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3070 Ti",
+      "variant": null,
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 6144
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 256,
+        "speed_gbps": 19,
+        "bandwidth_gb_s": 608
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 290,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 14702
+      }
+    },
+    {
+      "id": "nvidia_rtx_3080_10gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3080 10GB",
+      "variant": "10GB",
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 8704
+      },
+      "vram": {
+        "capacity_gb": 10,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 320,
+        "speed_gbps": 19,
+        "bandwidth_gb_s": 760
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 320,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 17867
+      }
+    },
+    {
+      "id": "nvidia_rtx_3080_12gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3080 12GB",
+      "variant": "12GB",
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 8960
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 384,
+        "speed_gbps": 19,
+        "bandwidth_gb_s": 912
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 350,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 18106
+      }
+    },
+    {
+      "id": "nvidia_rtx_3080_ti",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3080 Ti",
+      "variant": null,
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 10240
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 384,
+        "speed_gbps": 19,
+        "bandwidth_gb_s": 912
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 350,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 19508
+      }
+    },
+    {
+      "id": "nvidia_rtx_3090",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3090",
+      "variant": null,
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 10496
+      },
+      "vram": {
+        "capacity_gb": 24,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 384,
+        "speed_gbps": 19.5,
+        "bandwidth_gb_s": 936
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 350,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 19865
+      }
+    },
+    {
+      "id": "nvidia_rtx_3090_ti",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 30 Series",
+      "generation": 30,
+      "model": "RTX 3090 Ti",
+      "variant": null,
+      "architecture": "Ampere",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 10752
+      },
+      "vram": {
+        "capacity_gb": 24,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 384,
+        "speed_gbps": 21,
+        "bandwidth_gb_s": 1008
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 450,
+        "recommended_system_psu_w": 850,
+        "reference_power_connectors": [
+          "3x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 3
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 21982
+      }
+    },
+    {
+      "id": "nvidia_rtx_4060",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4060",
+      "variant": null,
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 3072
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 17,
+        "bandwidth_gb_s": 272
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 115,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 10622
+      }
+    },
+    {
+      "id": "nvidia_rtx_4060_ti_8gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4060 Ti 8GB",
+      "variant": "8GB",
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 4352
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 288
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 160,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 13529
+      }
+    },
+    {
+      "id": "nvidia_rtx_4060_ti_16gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4060 Ti 16GB",
+      "variant": "16GB",
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 4352
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 288
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 165,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 13728
+      }
+    },
+    {
+      "id": "nvidia_rtx_4070",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4070",
+      "variant": null,
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 5888
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 192,
+        "speed_gbps": 21,
+        "bandwidth_gb_s": 504
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 200,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "1x 8-pin",
+          "또는 1x 16-pin 12VHPWR"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "type": "12VHPWR 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 18079
+      }
+    },
+    {
+      "id": "nvidia_rtx_4070_super",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4070 SUPER",
+      "variant": null,
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 7168
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 192,
+        "speed_gbps": 21,
+        "bandwidth_gb_s": 504
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 220,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "1x 16-pin 12VHPWR 또는 제조사별 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "12VHPWR 16-pin",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": null,
+              "varies_by_board": true
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 20943
+      }
+    },
+    {
+      "id": "nvidia_rtx_4070_ti",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4070 Ti",
+      "variant": null,
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 7680
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 192,
+        "speed_gbps": 21,
+        "bandwidth_gb_s": 504
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 285,
+        "recommended_system_psu_w": 700,
+        "reference_power_connectors": [
+          "1x 16-pin 12VHPWR"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "12VHPWR 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 22854
+      }
+    },
+    {
+      "id": "nvidia_rtx_4070_ti_super",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4070 Ti SUPER",
+      "variant": null,
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 8448
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 256,
+        "speed_gbps": 21,
+        "bandwidth_gb_s": 672
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 285,
+        "recommended_system_psu_w": 700,
+        "reference_power_connectors": [
+          "1x 16-pin 12VHPWR"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "12VHPWR 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 24268
+      }
+    },
+    {
+      "id": "nvidia_rtx_4080",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4080",
+      "variant": null,
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 9728
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 256,
+        "speed_gbps": 22.4,
+        "bandwidth_gb_s": 716.8
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 320,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "1x 16-pin 12VHPWR"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "12VHPWR 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 28412
+      }
+    },
+    {
+      "id": "nvidia_rtx_4080_super",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4080 SUPER",
+      "variant": null,
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 10240
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 256,
+        "speed_gbps": 23,
+        "bandwidth_gb_s": 736
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 320,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "1x 16-pin 12VHPWR"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "12VHPWR 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 29024
+      }
+    },
+    {
+      "id": "nvidia_rtx_4090",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 40 Series",
+      "generation": 40,
+      "model": "RTX 4090",
+      "variant": null,
+      "architecture": "Ada Lovelace",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 16384
+      },
+      "vram": {
+        "capacity_gb": 24,
+        "memory_type": "GDDR6X",
+        "bus_width_bit": 384,
+        "speed_gbps": 21,
+        "bandwidth_gb_s": 1008
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 450,
+        "recommended_system_psu_w": 850,
+        "reference_power_connectors": [
+          "1x 16-pin 12VHPWR"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "12VHPWR 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 37080
+      }
+    },
+    {
+      "id": "nvidia_rtx_5050",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 50 Series",
+      "generation": 50,
+      "model": "RTX 5050",
+      "variant": null,
+      "architecture": "Blackwell",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 2560
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 20,
+        "bandwidth_gb_s": 320
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 130,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin or 16-pin adapter depending on board"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "type": "12V-2x6 16-pin",
+              "type_inferred": true,
+              "count": 1,
+              "via_adapter": true,
+              "varies_by_board": true
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 10276
+      }
+    },
+    {
+      "id": "nvidia_rtx_5060",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 50 Series",
+      "generation": 50,
+      "model": "RTX 5060",
+      "variant": null,
+      "architecture": "Blackwell",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 3840
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR7",
+        "bus_width_bit": 128,
+        "speed_gbps": 28,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 145,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin or 16-pin adapter depending on board"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "type": "12V-2x6 16-pin",
+              "type_inferred": true,
+              "count": 1,
+              "via_adapter": true,
+              "varies_by_board": true
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 13513
+      }
+    },
+    {
+      "id": "nvidia_rtx_5060_ti_8gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 50 Series",
+      "generation": 50,
+      "model": "RTX 5060 Ti 8GB",
+      "variant": "8GB",
+      "architecture": "Blackwell",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 4608
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR7",
+        "bus_width_bit": 128,
+        "speed_gbps": 28,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 180,
+        "recommended_system_psu_w": 600,
+        "reference_power_connectors": [
+          "1x 8-pin or 16-pin adapter depending on board"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "type": "12V-2x6 16-pin",
+              "type_inferred": true,
+              "count": 1,
+              "via_adapter": true,
+              "varies_by_board": true
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 15925
+      }
+    },
+    {
+      "id": "nvidia_rtx_5060_ti_16gb",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 50 Series",
+      "generation": 50,
+      "model": "RTX 5060 Ti 16GB",
+      "variant": "16GB",
+      "architecture": "Blackwell",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 4608
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR7",
+        "bus_width_bit": 128,
+        "speed_gbps": 28,
+        "bandwidth_gb_s": 448
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 180,
+        "recommended_system_psu_w": 600,
+        "reference_power_connectors": [
+          "1x 8-pin or 16-pin adapter depending on board"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "type": "12V-2x6 16-pin",
+              "type_inferred": true,
+              "count": 1,
+              "via_adapter": true,
+              "varies_by_board": true
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 15925
+      }
+    },
+    {
+      "id": "nvidia_rtx_5070",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 50 Series",
+      "generation": 50,
+      "model": "RTX 5070",
+      "variant": null,
+      "architecture": "Blackwell",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 6144
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR7",
+        "bus_width_bit": 192,
+        "speed_gbps": 28,
+        "bandwidth_gb_s": 672
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 250,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "2x 8-pin adapter or 1x 16-pin 12V-2x6"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2,
+              "via_adapter": true
+            }
+          ],
+          [
+            {
+              "type": "12V-2x6 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 22092
+      }
+    },
+    {
+      "id": "nvidia_rtx_5070_ti",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 50 Series",
+      "generation": 50,
+      "model": "RTX 5070 Ti",
+      "variant": null,
+      "architecture": "Blackwell",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 8960
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR7",
+        "bus_width_bit": 256,
+        "speed_gbps": 28,
+        "bandwidth_gb_s": 896
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 300,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "2x 8-pin adapter or 1x 16-pin 12V-2x6"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2,
+              "via_adapter": true
+            }
+          ],
+          [
+            {
+              "type": "12V-2x6 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 27618
+      }
+    },
+    {
+      "id": "nvidia_rtx_5080",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 50 Series",
+      "generation": 50,
+      "model": "RTX 5080",
+      "variant": null,
+      "architecture": "Blackwell",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 10752
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR7",
+        "bus_width_bit": 256,
+        "speed_gbps": 30,
+        "bandwidth_gb_s": 960
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 360,
+        "recommended_system_psu_w": 850,
+        "reference_power_connectors": [
+          "3x 8-pin adapter or 1x 16-pin 12V-2x6 (450W+)"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 3,
+              "via_adapter": true
+            }
+          ],
+          [
+            {
+              "type": "12V-2x6 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 32785
+      }
+    },
+    {
+      "id": "nvidia_rtx_5090",
+      "manufacturer": "NVIDIA",
+      "brand": "GeForce RTX",
+      "series": "RTX 50 Series",
+      "generation": 50,
+      "model": "RTX 5090",
+      "variant": null,
+      "architecture": "Blackwell",
+      "gpu_compute": {
+        "type": "CUDA cores",
+        "count": 21760
+      },
+      "vram": {
+        "capacity_gb": 32,
+        "memory_type": "GDDR7",
+        "bus_width_bit": 512,
+        "speed_gbps": 28,
+        "bandwidth_gb_s": 1792
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 575,
+        "recommended_system_psu_w": 1000,
+        "reference_power_connectors": [
+          "4x 8-pin adapter or 1x 16-pin 12V-2x6 (600W)"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 4,
+              "via_adapter": true
+            }
+          ],
+          [
+            {
+              "type": "12V-2x6 16-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "제조사/제품별 쿨러와 PCB 설계에 따라 크기가 달라짐. 구매할 정확한 AIB 모델의 길이·높이·두께를 확인할 것."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "NVIDIA GeForce official reference specifications",
+      "source_urls": [
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/",
+        "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+      ],
+      "data_notes": "NVIDIA Founders Edition 또는 기준 사양에 가까운 데이터. 제조사 커스텀 제품은 클럭·전력·전원 커넥터·크기가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 47903
+      }
+    },
+    {
+      "id": "amd_rx_7600",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 7000 Series",
+      "generation": 7000,
+      "model": "RX 7600",
+      "variant": null,
+      "architecture": "RDNA 3",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 2048
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 288
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 165,
+        "recommended_system_psu_w": 550,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": 204,
+        "height_mm": null,
+        "thickness_slots": 2,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 10952
+      }
+    },
+    {
+      "id": "amd_rx_7600_xt",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 7000 Series",
+      "generation": 7000,
+      "model": "RX 7600 XT",
+      "variant": null,
+      "architecture": "RDNA 3",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 2048
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 288
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 8,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 190,
+        "recommended_system_psu_w": 600,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": 241,
+        "height_mm": null,
+        "thickness_slots": 2,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 11557
+      }
+    },
+    {
+      "id": "amd_rx_7700",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 7000 Series",
+      "generation": 7000,
+      "model": "RX 7700",
+      "variant": null,
+      "architecture": "RDNA 3",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 2560
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 19.5,
+        "bandwidth_gb_s": 624
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 263,
+        "recommended_system_psu_w": 700,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "limited_or_oem_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 사양 카탈로그에 등재된 특수/제한 유통 데스크톱 SKU. 일반 리테일 제품 여부와 보드 사양을 구매 전 확인.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 13500
+      }
+    },
+    {
+      "id": "amd_rx_7700_xt",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 7000 Series",
+      "generation": 7000,
+      "model": "RX 7700 XT",
+      "variant": null,
+      "architecture": "RDNA 3",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 3456
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 192,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 432
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 245,
+        "recommended_system_psu_w": 700,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": 267,
+        "height_mm": null,
+        "thickness_slots": 2.5,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 16967
+      }
+    },
+    {
+      "id": "amd_rx_7800_xt",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 7000 Series",
+      "generation": 7000,
+      "model": "RX 7800 XT",
+      "variant": null,
+      "architecture": "RDNA 3",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 3840
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 19.5,
+        "bandwidth_gb_s": 624
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 263,
+        "recommended_system_psu_w": 700,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": 267,
+        "height_mm": null,
+        "thickness_slots": 2.5,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 19139
+      }
+    },
+    {
+      "id": "amd_rx_7900_gre",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 7000 Series",
+      "generation": 7000,
+      "model": "RX 7900 GRE",
+      "variant": null,
+      "architecture": "RDNA 3",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 5120
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 576
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 260,
+        "recommended_system_psu_w": null,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 공식 카탈로그에 TBP 260W가 기재되어 있으나 권장 PSU 값은 해당 표에서 확인되지 않아 null 처리. 실제 제조사 카드의 PSU 요구사항을 확인할 것.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 22049
+      }
+    },
+    {
+      "id": "amd_rx_7900_xt",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 7000 Series",
+      "generation": 7000,
+      "model": "RX 7900 XT",
+      "variant": null,
+      "architecture": "RDNA 3",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 5376
+      },
+      "vram": {
+        "capacity_gb": 20,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 320,
+        "speed_gbps": 20,
+        "bandwidth_gb_s": 800
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 315,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": 276,
+        "height_mm": null,
+        "thickness_slots": 2.5,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 26262
+      }
+    },
+    {
+      "id": "amd_rx_7900_xtx",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 7000 Series",
+      "generation": 7000,
+      "model": "RX 7900 XTX",
+      "variant": null,
+      "architecture": "RDNA 3",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 6144
+      },
+      "vram": {
+        "capacity_gb": 24,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 384,
+        "speed_gbps": 20,
+        "bandwidth_gb_s": 960
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "4.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 4.0,
+        "generation_label": "PCIe 4.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 355,
+        "recommended_system_psu_w": 800,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": 287,
+        "height_mm": null,
+        "thickness_slots": 2.5,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 29415
+      }
+    },
+    {
+      "id": "amd_rx_9050_4gb",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9050 4GB",
+      "variant": "4GB",
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 1024
+      },
+      "vram": {
+        "capacity_gb": 4,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 64,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 144
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 92,
+        "recommended_system_psu_w": 450,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 6000
+      }
+    },
+    {
+      "id": "amd_rx_9050_8gb",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9050 8GB",
+      "variant": "8GB",
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 1024
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 288
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 92,
+        "recommended_system_psu_w": 450,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 9400
+      }
+    },
+    {
+      "id": "amd_rx_9060",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9060",
+      "variant": null,
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 1792
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 288
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 132,
+        "recommended_system_psu_w": 450,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 11289
+      }
+    },
+    {
+      "id": "amd_rx_9060_xt_8gb",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9060 XT 8GB",
+      "variant": "8GB",
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 2048
+      },
+      "vram": {
+        "capacity_gb": 8,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 20,
+        "bandwidth_gb_s": 320
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 150,
+        "recommended_system_psu_w": 450,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 16392
+      }
+    },
+    {
+      "id": "amd_rx_9060_xt_16gb",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9060 XT 16GB",
+      "variant": "16GB",
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 2048
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 20,
+        "bandwidth_gb_s": 320
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 160,
+        "recommended_system_psu_w": 450,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 16562
+      }
+    },
+    {
+      "id": "amd_rx_9060_xt_lp_16gb",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9060 XT LP 16GB",
+      "variant": "Low Profile",
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 2048
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 128,
+        "speed_gbps": 20,
+        "bandwidth_gb_s": 320
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 140,
+        "recommended_system_psu_w": 450,
+        "reference_power_connectors": [
+          "1x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 1
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "low_profile_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 15000
+      }
+    },
+    {
+      "id": "amd_rx_9070_gre",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9070 GRE",
+      "variant": null,
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 3072
+      },
+      "vram": {
+        "capacity_gb": 12,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 192,
+        "speed_gbps": 18,
+        "bandwidth_gb_s": 432
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 220,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "regional_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "지역/유통 시장에 따라 구매 가능 여부가 다를 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 22078
+      }
+    },
+    {
+      "id": "amd_rx_9070",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9070",
+      "variant": null,
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 3584
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 20,
+        "bandwidth_gb_s": 640
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 220,
+        "recommended_system_psu_w": 650,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 26264
+      }
+    },
+    {
+      "id": "amd_rx_9070_xt",
+      "manufacturer": "AMD",
+      "brand": "Radeon RX",
+      "series": "RX 9000 Series",
+      "generation": 9000,
+      "model": "RX 9070 XT",
+      "variant": null,
+      "architecture": "RDNA 4",
+      "gpu_compute": {
+        "type": "Stream Processors",
+        "count": 4096
+      },
+      "vram": {
+        "capacity_gb": 16,
+        "memory_type": "GDDR6",
+        "bus_width_bit": 256,
+        "speed_gbps": 20,
+        "bandwidth_gb_s": 640
+      },
+      "interface": {
+        "connector": "PCI Express",
+        "generation": "5.0",
+        "lanes": 16,
+        "physical_slot": "PCIe x16",
+        "generation_num": 5.0,
+        "generation_label": "PCIe 5.0",
+        "physical_lanes": 16
+      },
+      "power": {
+        "typical_board_power_w": 304,
+        "recommended_system_psu_w": 750,
+        "reference_power_connectors": [
+          "2x 8-pin"
+        ],
+        "connector_options": [
+          [
+            {
+              "type": "PCIe 8-pin",
+              "count": 2
+            }
+          ]
+        ]
+      },
+      "physical_card": {
+        "length_mm": null,
+        "height_mm": null,
+        "thickness_slots": null,
+        "fitment_note": "레퍼런스/공식 기재 크기이며 파트너 제조사 커스텀 모델의 실제 크기는 다를 수 있음. 케이스 간섭은 정확한 제품 모델로 재확인."
+      },
+      "catalog_scope": "reference_desktop",
+      "specification_source": "AMD official desktop graphics specifications",
+      "source_urls": [
+        "https://www.amd.com/ko/products/specifications/graphics.html",
+        "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+      ],
+      "data_notes": "AMD 기준 사양. 제조사 커스텀 제품은 클럭·보드 전력·전원 커넥터·크기가 달라질 수 있음.",
+      "verification_status": "manufacturer_reference_data",
+      "benchmarks": {
+        "timespy_score": 29941
+      }
+    }
+  ],
+  "compatibility_rules": [
+    {
+      "id": "gpu_pcie_physical_slot",
+      "priority": 1,
+      "condition": "chipset.pcie.primary_gpu_slot.physical_lanes >= gpu.interface.physical_lanes (일반 데스크톱 보드 가정)",
+      "pass_status": "POSSIBLE_MATCH",
+      "fail_status": "INCOMPATIBLE",
+      "unknown_status": "UNKNOWN",
+      "message": "그래픽카드의 PCIe x16 물리 커넥터를 장착할 수 있는 슬롯인지 확인한다."
+    },
+    {
+      "id": "gpu_pcie_generation",
+      "priority": 2,
+      "condition": "gpu.interface.generation_num과 effective_generation(칩셋 상한, CPU 세대 반영)을 비교",
+      "pass_status": "COMPATIBLE",
+      "lower_generation_status": "POSSIBLE_WITH_LIMITATION",
+      "unknown_status": "UNKNOWN",
+      "message": "PCIe 세대는 하위 호환된다. GPU가 PCIe 5.0이어도 메인보드가 PCIe 4.0이면 PCIe 4.0으로 동작한다."
+    },
+    {
+      "id": "gpu_pcie_lane_width",
+      "priority": 3,
+      "condition": "gpu.interface.lanes와 chipset.pcie.primary_gpu_slot.electrical_lanes_typical 비교",
+      "pass_status": "COMPATIBLE",
+      "reduced_lanes_status": "POSSIBLE_WITH_LIMITATION",
+      "message": "메인보드의 물리 슬롯 길이뿐 아니라 전기적 연결 레인(x16/x8/x4)을 확인한다. x4 연결은 대역폭 제한이 생길 수 있다."
+    },
+    {
+      "id": "gpu_system_memory_independent",
+      "priority": 4,
+      "condition": "Do not compare GPU VRAM type with motherboard DDR type",
+      "pass_status": "NOT_APPLICABLE",
+      "message": "GDDR 메모리는 그래픽카드 자체 메모리이므로 DDR4/DDR5 메인보드 규격과 직접 호환성 비교 대상이 아니다."
+    },
+    {
+      "id": "gpu_psu_wattage",
+      "priority": 5,
+      "condition": "Detected PSU wattage >= GPU recommended_system_psu_w",
+      "pass_status": "POSSIBLE_MATCH",
+      "fail_status": "POSSIBLE_WITH_LIMITATION",
+      "unknown_status": "UNKNOWN",
+      "message": "권장 파워 용량보다 낮으면 업그레이드 시 파워 교체를 권고한다. 파워의 실제 품질과 12V 출력도 확인해야 한다."
+    },
+    {
+      "id": "gpu_power_connector",
+      "priority": 6,
+      "condition": "PSU has all required native connectors or a manufacturer-approved adapter path",
+      "pass_status": "POSSIBLE_MATCH",
+      "fail_status": "POSSIBLE_WITH_LIMITATION",
+      "unknown_status": "UNKNOWN",
+      "message": "PCIe 6/8핀 또는 12VHPWR/12V-2x6 커넥터 수와 케이블 종류를 확인한다. 어댑터 사용 시 제조사 지침을 준수한다."
+    },
+    {
+      "id": "gpu_case_clearance",
+      "priority": 7,
+      "condition": "Exact GPU model length/height/thickness fits PC case and adjacent slots",
+      "pass_status": "COMPATIBLE",
+      "fail_status": "INCOMPATIBLE",
+      "unknown_status": "UNKNOWN",
+      "message": "GPU 모델명만으로 케이스 장착을 확정할 수 없다. 제조사별 제품의 길이·높이·두께를 케이스 제원과 비교한다."
+    },
+    {
+      "id": "gpu_cpu_bottleneck_advisory",
+      "priority": 8,
+      "condition": "Optional CPU/GPU performance balance estimate",
+      "pass_status": "ADVISORY_ONLY",
+      "message": "CPU 병목은 해상도·게임·작업에 따라 바뀌므로 물리적 호환 불가로 판정하지 않는다."
+    }
+  ],
+  "compatibility_status_codes": {
+    "SUPPORTED": "제조사 지원표에서 정확한 조합과 필요한 BIOS 조건이 확인됨",
+    "COMPATIBLE": "핵심 규격이 일치하고 호환이 확인됨",
+    "POSSIBLE_MATCH": "플랫폼/소켓/슬롯 수준은 일치하나 정확한 모델 검증이 남음",
+    "BIOS_UPDATE_REQUIRED": "BIOS 업데이트가 선행되어야 함",
+    "POSSIBLE_WITH_LIMITATION": "작동 가능성이 있으나 속도/성능/세대/레인/구성 제한이 있음",
+    "INCOMPATIBLE": "소켓/플랫폼/메모리 규격/공식 조건이 맞지 않아 사용 불가",
+    "UNKNOWN": "DB에 공식 자료가 없어 제조사 확인이 필요함 (미지원으로 단정 금지)",
+    "ADVISORY_ONLY": "참고용 권고이며 호환 판정(pass/fail)에는 반영하지 않음",
+    "NOT_APPLICABLE": "비교 대상이 아님 (예: GPU VRAM과 시스템 DDR)"
+  },
+  "pcie_generations": {
+    "PCIe 3.0": {
+      "value": 3.0,
+      "backward_compatible": true,
+      "note": "PCIe 3.0 장치는 PCIe 4.0/5.0 슬롯에서 동작 가능하나 3.0 속도로 제한."
+    },
+    "PCIe 4.0": {
+      "value": 4.0,
+      "backward_compatible": true,
+      "note": "PCIe 4.0 장치는 PCIe 5.0 슬롯에서 동작 가능하나 4.0 속도로 제한."
+    },
+    "PCIe 5.0": {
+      "value": 5.0,
+      "backward_compatible": true,
+      "note": "이전 세대 장치와 호환되며 링크 속도는 장치/CPU/보드 중 가장 낮은 지원 세대에 맞춰짐."
+    }
+  },
+  "power_connector_types": [
+    "PCIe 6-pin",
+    "PCIe 8-pin",
+    "12-pin",
+    "12VHPWR 16-pin",
+    "12V-2x6 16-pin"
+  ],
+  "sample_comparison": {
+    "installed_cpu": "AMD Ryzen 7 5700X",
+    "candidate_gpu_id": "amd_rx_9070_xt",
+    "expected_results": {
+      "pcie_generation": "POSSIBLE_WITH_LIMITATION: RX 9070 XT PCIe 5.0 link negotiates at the motherboard's PCIe 4.0 capability",
+      "psu": "UNKNOWN: installed PSU wattage and cables have not been supplied; AMD reference recommendation is 750W",
+      "case_clearance": "UNKNOWN: exact GPU manufacturer/model and case clearance are not supplied",
+      "system_ddr_match": "NOT_APPLICABLE: RX 9070 XT VRAM is GDDR6; motherboard DDR4 system memory is independent",
+      "primary_slot_fit": "POSSIBLE_MATCH"
+    },
+    "detected_board_product_string": "TUF GAMING B550M-PLUS",
+    "chipset_id": "b550",
+    "known_chipset_primary_slot": "PCIe 4.0 x16 (CPU 직결 가정, Ryzen 5000 non-APU 기준)"
+  },
+  "data_sources": [
+    {
+      "publisher": "NVIDIA",
+      "topic": "GeForce RTX 50/40/30/20 family comparison, VRAM, memory bus width, PCIe generation, board power, recommended system power and power connectors",
+      "url": "https://www.nvidia.com/ko-kr/geforce/graphics-cards/compare/"
+    },
+    {
+      "publisher": "NVIDIA",
+      "topic": "GeForce RTX 40 Series specifications",
+      "url": "https://www.nvidia.com/ko-kr/geforce/graphics-cards/40-series/"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "Official Radeon desktop GPU specification catalogue",
+      "url": "https://www.amd.com/ko/products/specifications/graphics.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "Radeon desktop product family catalogue",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 9070 XT and RX 9070 reference specifications and system power requirements",
+      "url": "https://www.amd.com/content/dam/amd/en/documents/partner-hub/radeon/radeon-rx-9000-series-quick-reference-guide-non-competitive.pdf"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 9060 XT 16GB specification",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 9070 GRE specification",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070-gre.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 7900 XTX specification",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7900xtx.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 7900 XT specification",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7900xt.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 7800 XT specification",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7800-xt.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 7700 XT specification",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7700-xt.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 7600 XT specification",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600-xt.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "RX 7600 specification",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600.html"
+    }
+  ],
+  "maintenance_notes": [
+    "이 데이터베이스는 레퍼런스/공식 사양 기준이다. 그래픽카드 제조사별 OC 모델은 보드 전력과 커넥터 수가 달라질 수 있다.",
+    "NVIDIA 20/30/40/50 시리즈의 세부 모델별 PCIe lane 수는 모든 공식 비교표에 일괄 제공되지 않는 경우가 있어, 세대별 대표 인터페이스를 기록했다. 구매 전 제조사 제품 사양을 확인한다.",
+    "일부 GPU는 리테일 SKU, OEM 또는 특정 지역 제품이다. catalog_scope 필드를 확인한다.",
+    "null 값은 0이 아니라 이 데이터베이스에서 안전하게 확정하지 못한 정보다. UNKNOWN으로 처리하고 공식 모델 사양을 재확인한다."
+  ]
+}

@@ -1,0 +1,3153 @@
+{
+  "database_info": {
+    "name": "PC Chipset-based Motherboard Compatibility Database",
+    "file_name": "chipset_compatibility_database.json",
+    "version": "1.0.0",
+    "created_date": "2026-11-18",
+    "updated_date": "2026-11-18",
+    "language": "ko-KR",
+    "replaces": "motherboard_compatibility_database.json (제조사/모델 단위 DB)",
+    "scope": "데스크톱 메인보드를 제조사/모델이 아닌 칩셋 단위로 구분. 칩셋 49종 (Intel 100~800, AMD AM4 300~500, AM5 600~800)",
+    "record_count": 49,
+    "companion_cpu_database": "pc_compatibility_database_v1_1.json",
+    "companion_cpu_database_version": "1.3.0",
+    "companion_gpu_database": "gpu_compatibility_database.json",
+    "companion_gpu_database_version": "1.2.0",
+    "important_warning": "칩셋 단위 판정은 최대 POSSIBLE_MATCH(가능성 있음)까지만 낸다. 정확한 CPU 지원 여부와 최소 BIOS는 보드 모델별 제조사 CPU 지원표로 확인해야 한다.",
+    "changelog": [
+      "1.0.0: 보드 제조사/모델을 쓰지 않고 칩셋만으로 구분하는 DB 신규 작성. 기존 mb DB의 chipset_profiles, cpu_pcie_reference_rules, chipset_cpu_exclusions를 칩셋 단위로 흡수"
+    ]
+  },
+  "chipset_only_limits": [
+    "CPU SKU별 최소 BIOS/지원 여부: 보드 모델별 정보라 DB에 없음 (bios_check_needed 플래그와 verification_pending으로만 표시)",
+    "PCIe 슬롯 개수/전기 배선/M.2 슬롯 수와 세대: 보드 모델별 정보. 주 그래픽 슬롯은 x16 일반 데스크톱 보드로 가정",
+    "LGA1700(600/700 시리즈)와 LGA1151 6~7세대(100/200 시리즈)의 DDR 규격: 보드마다 다르므로 설치된 RAM 유형으로 판단",
+    "최대 RAM 용량/슬롯 수: Win32_PhysicalMemoryArray(MaxCapacity, MemoryDevices) 값을 사용하되 BIOS 보고값이라 실제와 다를 수 있음",
+    "폼팩터, 전원부(VRM) 여력, 케이스·쿨러 장착: 칩셋으로 판단 불가"
+  ],
+  "compatibility_status_codes": {
+    "SUPPORTED": "제조사 지원표에서 정확한 조합과 필요한 BIOS 조건이 확인됨",
+    "COMPATIBLE": "핵심 규격이 일치하고 호환이 확인됨",
+    "POSSIBLE_MATCH": "플랫폼/소켓/슬롯 수준은 일치하나 정확한 모델 검증이 남음",
+    "BIOS_UPDATE_REQUIRED": "BIOS 업데이트가 선행되어야 함",
+    "POSSIBLE_WITH_LIMITATION": "작동 가능성이 있으나 속도/성능/세대/레인/구성 제한이 있음",
+    "INCOMPATIBLE": "소켓/플랫폼/메모리 규격/공식 조건이 맞지 않아 사용 불가",
+    "UNKNOWN": "DB에 공식 자료가 없어 제조사 확인이 필요함 (미지원으로 단정 금지)",
+    "ADVISORY_ONLY": "참고용 권고이며 호환 판정(pass/fail)에는 반영하지 않음",
+    "NOT_APPLICABLE": "비교 대상이 아님 (예: GPU VRAM과 시스템 DDR)"
+  },
+  "status_rollup_order": {
+    "order_worst_to_best": [
+      "INCOMPATIBLE",
+      "BIOS_UPDATE_REQUIRED",
+      "POSSIBLE_WITH_LIMITATION",
+      "UNKNOWN",
+      "POSSIBLE_MATCH",
+      "COMPATIBLE",
+      "SUPPORTED"
+    ],
+    "ignore": [
+      "ADVISORY_ONLY",
+      "NOT_APPLICABLE"
+    ],
+    "note": "부품별 판정을 하나의 최종 판정으로 합칠 때는 가장 나쁜 쪽(앞쪽) 코드를 채택한다. 3개 DB가 같은 상태 코드 집합을 공유한다."
+  },
+  "pcie_generations": {
+    "PCIe 3.0": {
+      "value": 3.0,
+      "backward_compatible": true,
+      "note": "PCIe 3.0 장치는 PCIe 4.0/5.0 슬롯에서 동작 가능하나 3.0 속도로 제한."
+    },
+    "PCIe 4.0": {
+      "value": 4.0,
+      "backward_compatible": true,
+      "note": "PCIe 4.0 장치는 PCIe 5.0 슬롯에서 동작 가능하나 4.0 속도로 제한."
+    },
+    "PCIe 5.0": {
+      "value": 5.0,
+      "backward_compatible": true,
+      "note": "이전 세대 장치와 호환되며 링크 속도는 장치/CPU/보드 중 가장 낮은 지원 세대에 맞춰짐."
+    }
+  },
+  "chipset_detection": {
+    "source": "Win32_BaseBoard.Product (Windows) 또는 /sys/class/dmi/id/board_name (Linux)",
+    "method": "보드 이름 문자열에서 칩셋 이름 토큰을 정규식으로 추출한 뒤 chipset_catalog[].name과 대소문자 무시로 일치시킨다. 긴 이름을 먼저 매칭한다(B650E가 B650보다 먼저).",
+    "regex_ignore_case": "(?<![A-Za-z0-9])(B650E|X670E|X870E|A320|A520|A620|B150|B250|B350|B360|B365|B450|B460|B550|B560|B650|B660|B760|B840|B850|B860|H110|H170|H270|H310|H370|H410|H470|H510|H570|H610|H670|H710|H770|H810|X370|X470|X570|X670|X870|Z170|Z270|Z370|Z390|Z490|Z590|Z690|Z790|Z890)(?![0-9])",
+    "regex_note": "Python re, Java, .NET, JavaScript(ES2018+)에서 동작하는 고정 길이 lookbehind를 사용. B550M, B650E-F처럼 칩셋 뒤에 문자가 붙어도 인식하고 숫자가 이어지면(예: B5500) 제외한다.",
+    "fallback": "토큰을 찾지 못하면(예: OEM 보드 'MS-7C37', Dell/HP 내부 코드) 칩셋을 UNKNOWN으로 두고 사용자에게 칩셋을 직접 선택/입력받는다.",
+    "examples": {
+      "TUF GAMING B550M-PLUS": "B550",
+      "ROG STRIX B650E-F GAMING WIFI": "B650E",
+      "PRIME H410M-E": "H410",
+      "Z790 AORUS ELITE": "Z790",
+      "B450 TOMAHAWK MAX": "B450",
+      "MS-7C37": null
+    }
+  },
+  "compatibility_schema": {
+    "join_keys": {
+      "cpu_to_chipset": "CPU.platform_id == chipset.platform_id",
+      "secondary": "platforms[CPU.platform_id].socket == chipset.socket",
+      "cpu_generation": "chipset.cpu_generation_support[] 중 platform_id가 같고 CPU.generation이 cpu_generation_values에 포함된 항목",
+      "memory": "CPU.supported_memory_types, chipset.memory.supported_types, 설치된 RAM 유형"
+    },
+    "comparison_order": [
+      "platform_match",
+      "socket_match",
+      "cpu_generation_support",
+      "memory_type_match",
+      "pcie_generation",
+      "pcie_lanes",
+      "overclock_advisory",
+      "exact_cpu_support_and_bios"
+    ],
+    "pcie_negotiation": {
+      "effective_generation": "min(device.generation_num, chipset.pcie.cpu_slot_generation_ceiling_num, cpu_pcie_reference_rules의 cpu_pcie_generation_num)",
+      "effective_lanes": "min(device.lanes, chipset.pcie.primary_gpu_slot.electrical_lanes_typical)",
+      "unknown_rule": "ceiling 또는 CPU PCIe 세대가 null이면 UNKNOWN"
+    },
+    "overall_status": "status_rollup_order에 따라 가장 나쁜 상태를 채택. 칩셋 단위에서는 정확한 지원표를 확인할 수 없으므로 최대 POSSIBLE_MATCH이며 verification_pending을 함께 반환한다."
+  },
+  "compatibility_rules": [
+    {
+      "id": "platform_match",
+      "priority": 1,
+      "condition": "CPU.platform_id == chipset.platform_id",
+      "pass_status": "POSSIBLE_MATCH",
+      "fail_status": "INCOMPATIBLE",
+      "message": "CPU 플랫폼과 칩셋 플랫폼이 같아야 한다."
+    },
+    {
+      "id": "socket_match",
+      "priority": 2,
+      "condition": "platforms[CPU.platform_id].socket == chipset.socket",
+      "pass_status": "POSSIBLE_MATCH",
+      "fail_status": "INCOMPATIBLE",
+      "message": "소켓이 다르면 장착 불가. 소켓이 같아도 세대별 지원은 cpu_generation_support로 판정한다."
+    },
+    {
+      "id": "cpu_generation_support",
+      "priority": 3,
+      "condition": "chipset.cpu_generation_support에서 CPU 세대의 support_level 확인",
+      "pass_status": "POSSIBLE_MATCH",
+      "fail_status": "INCOMPATIBLE",
+      "unknown_status": "UNKNOWN",
+      "message": "not_supported이면 INCOMPATIBLE(예: H410/B460+11세대). bios_check_needed=true이면 POSSIBLE_MATCH으로 두고 BIOS 확인을 안내한다."
+    },
+    {
+      "id": "memory_type_match",
+      "priority": 4,
+      "condition": "chipset_fixed: CPU와 칩셋 메모리 규격 교집합 / board_dependent: 설치된 RAM 유형이 CPU·칩셋 지원 목록에 포함",
+      "pass_status": "COMPATIBLE",
+      "fail_status": "INCOMPATIBLE",
+      "unknown_status": "UNKNOWN",
+      "message": "DDR3L/DDR4/DDR5는 서로 혼용 불가. board_dependent 칩셋에서 RAM 유형을 알 수 없으면 UNKNOWN."
+    },
+    {
+      "id": "pcie_generation",
+      "priority": 5,
+      "condition": "pcie_negotiation.effective_generation과 장치 generation_num 비교",
+      "pass_status": "COMPATIBLE",
+      "lower_generation_status": "POSSIBLE_WITH_LIMITATION",
+      "unknown_status": "UNKNOWN",
+      "message": "PCIe 세대 차이만으로 호환 불가가 되지는 않는다. 가장 낮은 지원 세대로 동작한다."
+    },
+    {
+      "id": "pcie_lanes",
+      "priority": 6,
+      "condition": "pcie_negotiation.effective_lanes와 장치 lanes 비교",
+      "pass_status": "COMPATIBLE",
+      "reduced_lanes_status": "POSSIBLE_WITH_LIMITATION",
+      "message": "주 그래픽 슬롯은 x16 전기 배선으로 가정."
+    },
+    {
+      "id": "overclock_advisory",
+      "priority": 7,
+      "condition": "Intel K/KF/KS CPU이면서 chipset.cpu_overclock_support == false",
+      "pass_status": "NOT_APPLICABLE",
+      "fail_status": "ADVISORY_ONLY",
+      "message": "K 계열 CPU도 Z 시리즈가 아닌 칩셋에서는 배수 오버클럭이 제한된다. 호환 판정에는 반영하지 않는다."
+    },
+    {
+      "id": "exact_cpu_support_and_bios",
+      "priority": 8,
+      "condition": "보드 제조사 CPU 지원표와 최소 BIOS 확인",
+      "pass_status": "SUPPORTED",
+      "fail_status": "BIOS_UPDATE_REQUIRED",
+      "chipset_only_status": "ADVISORY_ONLY",
+      "message": "칩셋 DB에는 보드별 지원표가 없으므로 자동 판정하지 않고 verification_pending으로 사용자에게 확인을 안내한다."
+    }
+  ],
+  "platform_chipsets": {
+    "intel_lga1151_6_7": [
+      "h110",
+      "b150",
+      "h170",
+      "z170",
+      "b250",
+      "h270",
+      "z270"
+    ],
+    "intel_lga1151_8_9": [
+      "h310",
+      "b360",
+      "b365",
+      "h370",
+      "z370",
+      "z390"
+    ],
+    "intel_lga1200": [
+      "h410",
+      "b460",
+      "h470",
+      "z490",
+      "h510",
+      "b560",
+      "h570",
+      "z590"
+    ],
+    "intel_lga1700": [
+      "h610",
+      "b660",
+      "h670",
+      "z690",
+      "h710",
+      "b760",
+      "h770",
+      "z790"
+    ],
+    "intel_lga1851": [
+      "h810",
+      "b860",
+      "z890"
+    ],
+    "amd_am4": [
+      "a320",
+      "b350",
+      "x370",
+      "b450",
+      "x470",
+      "a520",
+      "b550",
+      "x570"
+    ],
+    "amd_am5": [
+      "a620",
+      "b650",
+      "b650e",
+      "x670",
+      "x670e",
+      "b840",
+      "b850",
+      "x870",
+      "x870e"
+    ]
+  },
+  "cpu_pcie_reference_rules": [
+    {
+      "id": "intel_gen6_9_pcie",
+      "brand": "Intel",
+      "match_platform_ids": [
+        "intel_lga1151_6_7",
+        "intel_lga1151_8_9"
+      ],
+      "cpu_pcie_generation": "3.0",
+      "confidence": "platform_family_reference",
+      "note": "6~9세대 데스크톱 Core 계열의 일반적인 CPU PCIe 지원 세대. 정확한 제품 사양 확인.",
+      "cpu_pcie_generation_num": 3.0
+    },
+    {
+      "id": "intel_gen10_pcie",
+      "brand": "Intel",
+      "match_platform_ids": [
+        "intel_lga1200"
+      ],
+      "match_generation_values": [
+        10
+      ],
+      "cpu_pcie_generation": "3.0",
+      "confidence": "generation_reference",
+      "note": "10세대 LGA1200 CPU 기준.",
+      "cpu_pcie_generation_num": 3.0
+    },
+    {
+      "id": "intel_gen11_pcie",
+      "brand": "Intel",
+      "match_platform_ids": [
+        "intel_lga1200"
+      ],
+      "match_generation_values": [
+        11
+      ],
+      "cpu_pcie_generation": "4.0",
+      "confidence": "generation_reference",
+      "note": "11세대 LGA1200 CPU 기준. 메인보드가 해당 슬롯 배선을 지원해야 함.",
+      "cpu_pcie_generation_num": 4.0
+    },
+    {
+      "id": "intel_gen12_14_pcie",
+      "brand": "Intel",
+      "match_platform_ids": [
+        "intel_lga1700"
+      ],
+      "cpu_pcie_generation": "5.0",
+      "confidence": "platform_family_reference",
+      "note": "LGA1700 CPU 직결 그래픽 슬롯 기준. 보드별 PCIe 5.0 지원 슬롯 여부 확인.",
+      "cpu_pcie_generation_num": 5.0
+    },
+    {
+      "id": "intel_ultra_200_pcie",
+      "brand": "Intel",
+      "match_platform_ids": [
+        "intel_lga1851"
+      ],
+      "cpu_pcie_generation": "5.0",
+      "confidence": "platform_family_reference",
+      "note": "LGA1851 Core Ultra 데스크톱 계열 참고값. 정확한 CPU SKU 확인.",
+      "cpu_pcie_generation_num": 5.0
+    },
+    {
+      "id": "amd_am4_pcie4_known_models",
+      "brand": "AMD",
+      "match_platform_ids": [
+        "amd_am4"
+      ],
+      "match_exact_cpu_names": [
+        "Ryzen 3 3100",
+        "Ryzen 3 3300X",
+        "Ryzen 5 3500",
+        "Ryzen 5 3500X",
+        "Ryzen 5 3600",
+        "Ryzen 5 3600X",
+        "Ryzen 5 3600XT",
+        "Ryzen 7 3700X",
+        "Ryzen 7 3800X",
+        "Ryzen 7 3800XT",
+        "Ryzen 9 3900",
+        "Ryzen 9 3900X",
+        "Ryzen 9 3900XT",
+        "Ryzen 9 3950X",
+        "Ryzen 5 5600",
+        "Ryzen 5 5600X",
+        "Ryzen 5 5600X3D",
+        "Ryzen 5 5600XT",
+        "Ryzen 7 5700X",
+        "Ryzen 7 5700X3D",
+        "Ryzen 7 5800",
+        "Ryzen 7 5800X",
+        "Ryzen 7 5800X3D",
+        "Ryzen 7 5800XT",
+        "Ryzen 9 5900",
+        "Ryzen 9 5900X",
+        "Ryzen 9 5900XT",
+        "Ryzen 9 5950X"
+      ],
+      "cpu_pcie_generation": "4.0",
+      "confidence": "model_list_reference",
+      "note": "명시된 일부 AM4 일반 CPU 모델에 대한 참고값. 목록에 없는 CPU는 공식 SKU 사양 확인.",
+      "cpu_pcie_generation_num": 4.0
+    },
+    {
+      "id": "amd_am4_pcie3_known_models",
+      "brand": "AMD",
+      "match_platform_ids": [
+        "amd_am4"
+      ],
+      "match_exact_cpu_names": [
+        "Ryzen 3 3200G",
+        "Ryzen 5 3400G",
+        "Ryzen 3 4100",
+        "Ryzen 3 4300G",
+        "Ryzen 5 4500",
+        "Ryzen 5 4600G",
+        "Ryzen 7 4700G",
+        "Ryzen 3 5100",
+        "Ryzen 3 5300G",
+        "Ryzen 5 5500",
+        "Ryzen 5 5500F",
+        "Ryzen 5 5500GT",
+        "Ryzen 5 5500X3D",
+        "Ryzen 5 5600G",
+        "Ryzen 5 5600GT",
+        "Ryzen 7 5700",
+        "Ryzen 7 5700G"
+      ],
+      "cpu_pcie_generation": "3.0",
+      "confidence": "model_list_reference",
+      "note": "명시된 일부 AM4 APU/보급형 CPU 참고값. 목록에 없는 CPU는 공식 SKU 사양 확인.",
+      "cpu_pcie_generation_num": 3.0
+    },
+    {
+      "id": "amd_am5_pcie5_general_models",
+      "brand": "AMD",
+      "match_platform_ids": [
+        "amd_am5"
+      ],
+      "match_exact_cpu_names": [
+        "Ryzen 5 7500F",
+        "Ryzen 5 7500X3D",
+        "Ryzen 5 7600",
+        "Ryzen 5 7600X",
+        "Ryzen 5 7600X3D",
+        "Ryzen 7 7700",
+        "Ryzen 7 7700X",
+        "Ryzen 7 7800X3D",
+        "Ryzen 9 7900",
+        "Ryzen 9 7900X",
+        "Ryzen 9 7900X3D",
+        "Ryzen 9 7950X",
+        "Ryzen 9 7950X3D",
+        "Ryzen 5 9500F",
+        "Ryzen 5 9600",
+        "Ryzen 5 9600X",
+        "Ryzen 7 9700F",
+        "Ryzen 7 9700X",
+        "Ryzen 7 9800X3D",
+        "Ryzen 7 9850X3D",
+        "Ryzen 9 9900X",
+        "Ryzen 9 9900X3D",
+        "Ryzen 9 9950X",
+        "Ryzen 9 9950X3D"
+      ],
+      "cpu_pcie_generation": "5.0",
+      "confidence": "model_list_reference",
+      "note": "명시된 AM5 일반 CPU 모델 참고값. 일부 모델의 lane 수/구성은 CPU 공식 사양 확인.",
+      "cpu_pcie_generation_num": 5.0
+    },
+    {
+      "id": "amd_am5_pcie4_apu_models",
+      "brand": "AMD",
+      "match_platform_ids": [
+        "amd_am5"
+      ],
+      "match_exact_cpu_names": [
+        "Ryzen 5 8400F",
+        "Ryzen 5 8500G",
+        "Ryzen 5 8600G",
+        "Ryzen 7 8700F",
+        "Ryzen 7 8700G"
+      ],
+      "cpu_pcie_generation": "4.0",
+      "confidence": "model_list_reference",
+      "note": "AM5 8000 계열 일부 CPU 참고값. PCIe lane 수와 슬롯 연결 조건을 CPU 공식 사양에서 추가 확인.",
+      "cpu_pcie_generation_num": 4.0
+    }
+  ],
+  "chipset_catalog": [
+    {
+      "id": "h110",
+      "name": "H110",
+      "vendor": "Intel",
+      "chipset_family": "Intel 100 Series",
+      "family_profile_id": "intel_100_200_series",
+      "platform_id": "intel_lga1151_6_7",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR3L",
+          "DDR4"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            6
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "6세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            7
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "7세대는 BIOS 업데이트 후 지원되는 보드가 많음. 보드별 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "b150",
+      "name": "B150",
+      "vendor": "Intel",
+      "chipset_family": "Intel 100 Series",
+      "family_profile_id": "intel_100_200_series",
+      "platform_id": "intel_lga1151_6_7",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR3L",
+          "DDR4"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            6
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "6세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            7
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "7세대는 BIOS 업데이트 후 지원되는 보드가 많음. 보드별 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "h170",
+      "name": "H170",
+      "vendor": "Intel",
+      "chipset_family": "Intel 100 Series",
+      "family_profile_id": "intel_100_200_series",
+      "platform_id": "intel_lga1151_6_7",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR3L",
+          "DDR4"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            6
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "6세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            7
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "7세대는 BIOS 업데이트 후 지원되는 보드가 많음. 보드별 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "z170",
+      "name": "Z170",
+      "vendor": "Intel",
+      "chipset_family": "Intel 100 Series",
+      "family_profile_id": "intel_100_200_series",
+      "platform_id": "intel_lga1151_6_7",
+      "socket": "LGA1151",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR3L",
+          "DDR4"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            6
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "6세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            7
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "7세대는 BIOS 업데이트 후 지원되는 보드가 많음. 보드별 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "b250",
+      "name": "B250",
+      "vendor": "Intel",
+      "chipset_family": "Intel 200 Series",
+      "family_profile_id": "intel_100_200_series",
+      "platform_id": "intel_lga1151_6_7",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR3L",
+          "DDR4"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            6,
+            7
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "7세대 기준 세대. 6세대도 지원"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "h270",
+      "name": "H270",
+      "vendor": "Intel",
+      "chipset_family": "Intel 200 Series",
+      "family_profile_id": "intel_100_200_series",
+      "platform_id": "intel_lga1151_6_7",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR3L",
+          "DDR4"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            6,
+            7
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "7세대 기준 세대. 6세대도 지원"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "z270",
+      "name": "Z270",
+      "vendor": "Intel",
+      "chipset_family": "Intel 200 Series",
+      "family_profile_id": "intel_100_200_series",
+      "platform_id": "intel_lga1151_6_7",
+      "socket": "LGA1151",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR3L",
+          "DDR4"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_6_7",
+          "cpu_generation_values": [
+            6,
+            7
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "7세대 기준 세대. 6세대도 지원"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "h310",
+      "name": "H310",
+      "vendor": "Intel",
+      "chipset_family": "Intel 300 Series",
+      "family_profile_id": "intel_300_series",
+      "platform_id": "intel_lga1151_8_9",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            8
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "8세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            9
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "9세대는 일부 보드에서 BIOS 업데이트 필요"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "b360",
+      "name": "B360",
+      "vendor": "Intel",
+      "chipset_family": "Intel 300 Series",
+      "family_profile_id": "intel_300_series",
+      "platform_id": "intel_lga1151_8_9",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            8
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "8세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            9
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "9세대는 일부 보드에서 BIOS 업데이트 필요"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "b365",
+      "name": "B365",
+      "vendor": "Intel",
+      "chipset_family": "Intel 300 Series",
+      "family_profile_id": "intel_300_series",
+      "platform_id": "intel_lga1151_8_9",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            8
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "8세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            9
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "9세대 출시 시점부터 지원"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "h370",
+      "name": "H370",
+      "vendor": "Intel",
+      "chipset_family": "Intel 300 Series",
+      "family_profile_id": "intel_300_series",
+      "platform_id": "intel_lga1151_8_9",
+      "socket": "LGA1151",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            8
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "8세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            9
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "9세대는 일부 보드에서 BIOS 업데이트 필요"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "z370",
+      "name": "Z370",
+      "vendor": "Intel",
+      "chipset_family": "Intel 300 Series",
+      "family_profile_id": "intel_300_series",
+      "platform_id": "intel_lga1151_8_9",
+      "socket": "LGA1151",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            8
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "8세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            9
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "9세대는 일부 보드에서 BIOS 업데이트 필요"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "z390",
+      "name": "Z390",
+      "vendor": "Intel",
+      "chipset_family": "Intel 300 Series",
+      "family_profile_id": "intel_300_series",
+      "platform_id": "intel_lga1151_8_9",
+      "socket": "LGA1151",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            8
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "8세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1151_8_9",
+          "cpu_generation_values": [
+            9
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "9세대 출시 시점부터 지원"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000017400/processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+      ]
+    },
+    {
+      "id": "h410",
+      "name": "H410",
+      "vendor": "Intel",
+      "chipset_family": "Intel 400 Series",
+      "family_profile_id": "intel_400_series",
+      "platform_id": "intel_lga1200",
+      "socket": "LGA1200",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            10
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "10세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            11
+          ],
+          "support_level": "not_supported",
+          "status": "INCOMPATIBLE",
+          "bios_check_needed": false,
+          "note": "H410/B460은 11세대를 지원하지 않음. 소켓이 같아도 장착 불가"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+      ]
+    },
+    {
+      "id": "b460",
+      "name": "B460",
+      "vendor": "Intel",
+      "chipset_family": "Intel 400 Series",
+      "family_profile_id": "intel_400_series",
+      "platform_id": "intel_lga1200",
+      "socket": "LGA1200",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            10
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "10세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            11
+          ],
+          "support_level": "not_supported",
+          "status": "INCOMPATIBLE",
+          "bios_check_needed": false,
+          "note": "H410/B460은 11세대를 지원하지 않음. 소켓이 같아도 장착 불가"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+      ]
+    },
+    {
+      "id": "h470",
+      "name": "H470",
+      "vendor": "Intel",
+      "chipset_family": "Intel 400 Series",
+      "family_profile_id": "intel_400_series",
+      "platform_id": "intel_lga1200",
+      "socket": "LGA1200",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 4.0,
+        "confidence": "family_reference",
+        "note": "11세대 CPU와 이를 지원하는 보드에서만 4.0. 10세대 CPU는 3.0",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            10
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "10세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            11
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "11세대는 BIOS 업데이트와 보드별 지원 확인 필요"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+      ]
+    },
+    {
+      "id": "z490",
+      "name": "Z490",
+      "vendor": "Intel",
+      "chipset_family": "Intel 400 Series",
+      "family_profile_id": "intel_400_series",
+      "platform_id": "intel_lga1200",
+      "socket": "LGA1200",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 4.0,
+        "confidence": "family_reference",
+        "note": "11세대 CPU와 이를 지원하는 보드에서만 4.0. 10세대 CPU는 3.0",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            10
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "10세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            11
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "11세대는 BIOS 업데이트와 보드별 지원 확인 필요"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+      ]
+    },
+    {
+      "id": "h510",
+      "name": "H510",
+      "vendor": "Intel",
+      "chipset_family": "Intel 500 Series",
+      "family_profile_id": "intel_500_series",
+      "platform_id": "intel_lga1200",
+      "socket": "LGA1200",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 4.0,
+        "confidence": "family_reference",
+        "note": "10세대 CPU는 3.0, 11세대 CPU는 4.0",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            10
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "10세대 사용 시 CPU 직결 PCIe는 3.0"
+        },
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            11
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "11세대 기준 세대"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+      ]
+    },
+    {
+      "id": "b560",
+      "name": "B560",
+      "vendor": "Intel",
+      "chipset_family": "Intel 500 Series",
+      "family_profile_id": "intel_500_series",
+      "platform_id": "intel_lga1200",
+      "socket": "LGA1200",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 4.0,
+        "confidence": "family_reference",
+        "note": "10세대 CPU는 3.0, 11세대 CPU는 4.0",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            10
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "10세대 사용 시 CPU 직결 PCIe는 3.0"
+        },
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            11
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "11세대 기준 세대"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+      ]
+    },
+    {
+      "id": "h570",
+      "name": "H570",
+      "vendor": "Intel",
+      "chipset_family": "Intel 500 Series",
+      "family_profile_id": "intel_500_series",
+      "platform_id": "intel_lga1200",
+      "socket": "LGA1200",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 4.0,
+        "confidence": "family_reference",
+        "note": "10세대 CPU는 3.0, 11세대 CPU는 4.0",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            10
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "10세대 사용 시 CPU 직결 PCIe는 3.0"
+        },
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            11
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "11세대 기준 세대"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+      ]
+    },
+    {
+      "id": "z590",
+      "name": "Z590",
+      "vendor": "Intel",
+      "chipset_family": "Intel 500 Series",
+      "family_profile_id": "intel_500_series",
+      "platform_id": "intel_lga1200",
+      "socket": "LGA1200",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 4.0,
+        "confidence": "family_reference",
+        "note": "10세대 CPU는 3.0, 11세대 CPU는 4.0",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            10
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "10세대 사용 시 CPU 직결 PCIe는 3.0"
+        },
+        {
+          "platform_id": "intel_lga1200",
+          "cpu_generation_values": [
+            11
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "11세대 기준 세대"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+      ]
+    },
+    {
+      "id": "h610",
+      "name": "H610",
+      "vendor": "Intel",
+      "chipset_family": "Intel 600 Series",
+      "family_profile_id": "intel_600_series",
+      "platform_id": "intel_lga1700",
+      "socket": "LGA1700",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4",
+          "DDR5"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 / 3.0 (칩셋/보드에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            12
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "12세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            13,
+            14
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "13/14세대는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000088143/processors/intel-core-processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+      ]
+    },
+    {
+      "id": "b660",
+      "name": "B660",
+      "vendor": "Intel",
+      "chipset_family": "Intel 600 Series",
+      "family_profile_id": "intel_600_series",
+      "platform_id": "intel_lga1700",
+      "socket": "LGA1700",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4",
+          "DDR5"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 / 3.0 (칩셋/보드에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            12
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "12세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            13,
+            14
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "13/14세대는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000088143/processors/intel-core-processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+      ]
+    },
+    {
+      "id": "h670",
+      "name": "H670",
+      "vendor": "Intel",
+      "chipset_family": "Intel 600 Series",
+      "family_profile_id": "intel_600_series",
+      "platform_id": "intel_lga1700",
+      "socket": "LGA1700",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4",
+          "DDR5"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 / 3.0 (칩셋/보드에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            12
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "12세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            13,
+            14
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "13/14세대는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000088143/processors/intel-core-processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+      ]
+    },
+    {
+      "id": "z690",
+      "name": "Z690",
+      "vendor": "Intel",
+      "chipset_family": "Intel 600 Series",
+      "family_profile_id": "intel_600_series",
+      "platform_id": "intel_lga1700",
+      "socket": "LGA1700",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4",
+          "DDR5"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 / 3.0 (칩셋/보드에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            12
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "12세대 기준 세대"
+        },
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            13,
+            14
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "13/14세대는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000088143/processors/intel-core-processors.html",
+        "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+      ]
+    },
+    {
+      "id": "h710",
+      "name": "H710",
+      "vendor": "Intel",
+      "chipset_family": "Intel 700 Series",
+      "family_profile_id": "intel_700_series",
+      "platform_id": "intel_lga1700",
+      "socket": "LGA1700",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4",
+          "DDR5"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 / 3.0 (칩셋/보드에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            12
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "12세대도 지원"
+        },
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            13,
+            14
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "초기 생산 보드는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+      ]
+    },
+    {
+      "id": "b760",
+      "name": "B760",
+      "vendor": "Intel",
+      "chipset_family": "Intel 700 Series",
+      "family_profile_id": "intel_700_series",
+      "platform_id": "intel_lga1700",
+      "socket": "LGA1700",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4",
+          "DDR5"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 / 3.0 (칩셋/보드에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            12
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "12세대도 지원"
+        },
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            13,
+            14
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "초기 생산 보드는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+      ]
+    },
+    {
+      "id": "h770",
+      "name": "H770",
+      "vendor": "Intel",
+      "chipset_family": "Intel 700 Series",
+      "family_profile_id": "intel_700_series",
+      "platform_id": "intel_lga1700",
+      "socket": "LGA1700",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4",
+          "DDR5"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 / 3.0 (칩셋/보드에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            12
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "12세대도 지원"
+        },
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            13,
+            14
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "초기 생산 보드는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+      ]
+    },
+    {
+      "id": "z790",
+      "name": "Z790",
+      "vendor": "Intel",
+      "chipset_family": "Intel 700 Series",
+      "family_profile_id": "intel_700_series",
+      "platform_id": "intel_lga1700",
+      "socket": "LGA1700",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4",
+          "DDR5"
+        ],
+        "selection": "board_dependent",
+        "note": "같은 칩셋이라도 보드 모델이 DDR4형/DDR5형(또는 DDR3L형/DDR4형)으로 갈린다. 설치된 RAM의 SMBIOS 메모리 유형으로 실제 보드 규격을 판단한다."
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 / 3.0 (칩셋/보드에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            12
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "12세대도 지원"
+        },
+        {
+          "platform_id": "intel_lga1700",
+          "cpu_generation_values": [
+            13,
+            14
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "초기 생산 보드는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+      ]
+    },
+    {
+      "id": "h810",
+      "name": "H810",
+      "vendor": "Intel",
+      "chipset_family": "Intel 800 Series",
+      "family_profile_id": "intel_800_series",
+      "platform_id": "intel_lga1851",
+      "socket": "LGA1851",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드별 확인)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1851",
+          "cpu_generation_values": [
+            "Core Ultra Series 2"
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "Core Ultra 200S Plus 등 신규 SKU는 보드 제조사 CPU 지원표로 최종 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000005670/processors.html"
+      ]
+    },
+    {
+      "id": "b860",
+      "name": "B860",
+      "vendor": "Intel",
+      "chipset_family": "Intel 800 Series",
+      "family_profile_id": "intel_800_series",
+      "platform_id": "intel_lga1851",
+      "socket": "LGA1851",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드별 확인)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1851",
+          "cpu_generation_values": [
+            "Core Ultra Series 2"
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "Core Ultra 200S Plus 등 신규 SKU는 보드 제조사 CPU 지원표로 최종 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000005670/processors.html"
+      ]
+    },
+    {
+      "id": "z890",
+      "name": "Z890",
+      "vendor": "Intel",
+      "chipset_family": "Intel 800 Series",
+      "family_profile_id": "intel_800_series",
+      "platform_id": "intel_lga1851",
+      "socket": "LGA1851",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별로 그래픽 슬롯의 PCIe 5.0 지원 여부가 다름",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드별 확인)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "intel_lga1851",
+          "cpu_generation_values": [
+            "Core Ultra Series 2"
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "Core Ultra 200S Plus 등 신규 SKU는 보드 제조사 CPU 지원표로 최종 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000005670/processors.html"
+      ]
+    },
+    {
+      "id": "a320",
+      "name": "A320",
+      "vendor": "AMD",
+      "chipset_family": "AM4 A-Series / 300 Series",
+      "family_profile_id": "amd_am4_300_series",
+      "platform_id": "amd_am4",
+      "socket": "AM4",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "conservative",
+        "note": "Ryzen 3000에서 PCIe 4.0이 활성화되는 보드가 있으나 보드/BIOS별 확인 필요. 보수적으로 3.0 적용",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            3000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 3000은 BIOS 업데이트 후 지원. 보드별 편차 있음"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            4000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 4000은 보드별 지원 편차가 큼. 제조사 CPU 지원표 확인"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            5000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "일부 보드만 BIOS 업데이트로 Ryzen 5000 지원. 제조사 CPU 지원표 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+      ]
+    },
+    {
+      "id": "b350",
+      "name": "B350",
+      "vendor": "AMD",
+      "chipset_family": "AM4 A-Series / 300 Series",
+      "family_profile_id": "amd_am4_300_series",
+      "platform_id": "amd_am4",
+      "socket": "AM4",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "conservative",
+        "note": "Ryzen 3000에서 PCIe 4.0이 활성화되는 보드가 있으나 보드/BIOS별 확인 필요. 보수적으로 3.0 적용",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            3000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 3000은 BIOS 업데이트 후 지원. 보드별 편차 있음"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            4000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 4000은 보드별 지원 편차가 큼. 제조사 CPU 지원표 확인"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            5000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "일부 보드만 BIOS 업데이트로 Ryzen 5000 지원. 제조사 CPU 지원표 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+      ]
+    },
+    {
+      "id": "x370",
+      "name": "X370",
+      "vendor": "AMD",
+      "chipset_family": "AM4 A-Series / 300 Series",
+      "family_profile_id": "amd_am4_300_series",
+      "platform_id": "amd_am4",
+      "socket": "AM4",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "conservative",
+        "note": "Ryzen 3000에서 PCIe 4.0이 활성화되는 보드가 있으나 보드/BIOS별 확인 필요. 보수적으로 3.0 적용",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            3000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 3000은 BIOS 업데이트 후 지원. 보드별 편차 있음"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            4000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 4000은 보드별 지원 편차가 큼. 제조사 CPU 지원표 확인"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            5000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "일부 보드만 BIOS 업데이트로 Ryzen 5000 지원. 제조사 CPU 지원표 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+      ]
+    },
+    {
+      "id": "b450",
+      "name": "B450",
+      "vendor": "AMD",
+      "chipset_family": "AM4 400 Series",
+      "family_profile_id": "amd_am4_400_series",
+      "platform_id": "amd_am4",
+      "socket": "AM4",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "conservative",
+        "note": "Ryzen 3000에서 PCIe 4.0이 활성화되는 보드가 있으나 보드/BIOS별 확인 필요. 보수적으로 3.0 적용",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            3000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 3000은 BIOS 업데이트 후 지원. 보드별 편차 있음"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            4000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 4000은 보드별 지원 편차가 큼. 제조사 CPU 지원표 확인"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            5000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "일부 보드만 BIOS 업데이트로 Ryzen 5000 지원. 제조사 CPU 지원표 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+      ]
+    },
+    {
+      "id": "x470",
+      "name": "X470",
+      "vendor": "AMD",
+      "chipset_family": "AM4 400 Series",
+      "family_profile_id": "amd_am4_400_series",
+      "platform_id": "amd_am4",
+      "socket": "AM4",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "conservative",
+        "note": "Ryzen 3000에서 PCIe 4.0이 활성화되는 보드가 있으나 보드/BIOS별 확인 필요. 보수적으로 3.0 적용",
+        "family_chipset_pcie_text": "3.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            3000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 3000은 BIOS 업데이트 후 지원. 보드별 편차 있음"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            4000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 4000은 보드별 지원 편차가 큼. 제조사 CPU 지원표 확인"
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            5000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "일부 보드만 BIOS 업데이트로 Ryzen 5000 지원. 제조사 CPU 지원표 확인"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+      ]
+    },
+    {
+      "id": "a520",
+      "name": "A520",
+      "vendor": "AMD",
+      "chipset_family": "AM4 500 Series",
+      "family_profile_id": "amd_am4_500_series",
+      "platform_id": "amd_am4",
+      "socket": "AM4",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 3.0,
+        "confidence": "family_reference",
+        "note": "A520은 PCIe 3.0",
+        "family_chipset_pcie_text": "A520: 3.0 / B550: 3.0 / X570: 4.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            3000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": ""
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            4000,
+            5000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "초기 생산 보드는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+      ]
+    },
+    {
+      "id": "b550",
+      "name": "B550",
+      "vendor": "AMD",
+      "chipset_family": "AM4 500 Series",
+      "family_profile_id": "amd_am4_500_series",
+      "platform_id": "amd_am4",
+      "socket": "AM4",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 4.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "A520: 3.0 / B550: 3.0 / X570: 4.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            3000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": ""
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            4000,
+            5000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "초기 생산 보드는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+      ]
+    },
+    {
+      "id": "x570",
+      "name": "X570",
+      "vendor": "AMD",
+      "chipset_family": "AM4 500 Series",
+      "family_profile_id": "amd_am4_500_series",
+      "platform_id": "amd_am4",
+      "socket": "AM4",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR4"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 4.0,
+        "confidence": "family_reference",
+        "note": "",
+        "family_chipset_pcie_text": "A520: 3.0 / B550: 3.0 / X570: 4.0",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            3000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": ""
+        },
+        {
+          "platform_id": "amd_am4",
+          "cpu_generation_values": [
+            4000,
+            5000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "초기 생산 보드는 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+      ]
+    },
+    {
+      "id": "a620",
+      "name": "A620",
+      "vendor": "AMD",
+      "chipset_family": "AM5 600 Series",
+      "family_profile_id": "amd_am5_600_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": false,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": null,
+        "confidence": "unknown",
+        "note": "A620은 DB에서 PCIe 세대를 확정하지 못함. UNKNOWN 처리",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "7000 기준 세대"
+        },
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            8000,
+            9000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 8000/9000은 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    },
+    {
+      "id": "b650",
+      "name": "B650",
+      "vendor": "AMD",
+      "chipset_family": "AM5 600 Series",
+      "family_profile_id": "amd_am5_600_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별 슬롯 세대 확인",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "7000 기준 세대"
+        },
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            8000,
+            9000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 8000/9000은 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    },
+    {
+      "id": "b650e",
+      "name": "B650E",
+      "vendor": "AMD",
+      "chipset_family": "AM5 600 Series",
+      "family_profile_id": "amd_am5_600_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별 슬롯 세대 확인",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "7000 기준 세대"
+        },
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            8000,
+            9000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 8000/9000은 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    },
+    {
+      "id": "x670",
+      "name": "X670",
+      "vendor": "AMD",
+      "chipset_family": "AM5 600 Series",
+      "family_profile_id": "amd_am5_600_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별 슬롯 세대 확인",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "7000 기준 세대"
+        },
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            8000,
+            9000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 8000/9000은 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    },
+    {
+      "id": "x670e",
+      "name": "X670E",
+      "vendor": "AMD",
+      "chipset_family": "AM5 600 Series",
+      "family_profile_id": "amd_am5_600_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별 슬롯 세대 확인",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": "7000 기준 세대"
+        },
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            8000,
+            9000
+          ],
+          "support_level": "bios_dependent",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": true,
+          "note": "Ryzen 8000/9000은 BIOS 업데이트가 필요할 수 있음"
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    },
+    {
+      "id": "b840",
+      "name": "B840",
+      "vendor": "AMD",
+      "chipset_family": "AM5 800 Series",
+      "family_profile_id": "amd_am5_800_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": null,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": null,
+        "confidence": "unknown",
+        "note": "B840은 DB에서 PCIe 세대를 확정하지 못함. UNKNOWN 처리",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000,
+            8000,
+            9000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": ""
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    },
+    {
+      "id": "b850",
+      "name": "B850",
+      "vendor": "AMD",
+      "chipset_family": "AM5 800 Series",
+      "family_profile_id": "amd_am5_800_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별 슬롯 세대 확인",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000,
+            8000,
+            9000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": ""
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    },
+    {
+      "id": "x870",
+      "name": "X870",
+      "vendor": "AMD",
+      "chipset_family": "AM5 800 Series",
+      "family_profile_id": "amd_am5_800_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별 슬롯 세대 확인",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000,
+            8000,
+            9000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": ""
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    },
+    {
+      "id": "x870e",
+      "name": "X870E",
+      "vendor": "AMD",
+      "chipset_family": "AM5 800 Series",
+      "family_profile_id": "amd_am5_800_series",
+      "platform_id": "amd_am5",
+      "socket": "AM5",
+      "cpu_overclock_support": true,
+      "memory": {
+        "supported_types": [
+          "DDR5"
+        ],
+        "selection": "chipset_fixed",
+        "note": "칩셋 계열이 해당 DIMM 규격 전용"
+      },
+      "pcie": {
+        "cpu_slot_generation_ceiling_num": 5.0,
+        "confidence": "family_reference",
+        "note": "보드별 슬롯 세대 확인",
+        "family_chipset_pcie_text": "4.0 (칩셋/보드 구성에 따라)",
+        "primary_gpu_slot": {
+          "physical_lanes": 16,
+          "electrical_lanes_typical": 16,
+          "confidence": "typical_desktop_board",
+          "note": "일반 데스크톱 보드의 CPU 직결 주 그래픽 슬롯 가정. 실제 슬롯 수/배선은 보드 모델마다 다름"
+        }
+      },
+      "cpu_generation_support": [
+        {
+          "platform_id": "amd_am5",
+          "cpu_generation_values": [
+            7000,
+            8000,
+            9000
+          ],
+          "support_level": "native",
+          "status": "POSSIBLE_MATCH",
+          "bios_check_needed": false,
+          "note": ""
+        }
+      ],
+      "source_urls": [
+        "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+      ]
+    }
+  ],
+  "sample_comparison": {
+    "scenario": "Win32_BaseBoard.Product 값에서 칩셋 토큰을 추출한 뒤 CPU 업그레이드 후보와 GPU를 비교",
+    "detected_board_product_string": "TUF GAMING B550M-PLUS",
+    "extracted_chipset": "B550",
+    "chipset_id": "b550",
+    "cpu_candidate": "Ryzen 7 5700X3D",
+    "detected_ram_type": "DDR4",
+    "gpu_candidate_id": "amd_rx_9070_xt",
+    "expected_result": {
+      "platform_match": "POSSIBLE_MATCH",
+      "socket_match": "POSSIBLE_MATCH",
+      "cpu_generation_support": {
+        "status": "POSSIBLE_MATCH",
+        "support_level": "native",
+        "bios_check_needed": true
+      },
+      "memory_type_match": "COMPATIBLE",
+      "pcie_generation": {
+        "effective_generation_num": 4.0,
+        "status": "POSSIBLE_WITH_LIMITATION"
+      },
+      "pcie_lanes": {
+        "effective_lanes": 16,
+        "status": "COMPATIBLE"
+      },
+      "exact_cpu_support_and_bios": "ADVISORY_ONLY",
+      "overall_status": "POSSIBLE_WITH_LIMITATION",
+      "verification_pending": [
+        "exact_cpu_support_list",
+        "minimum_bios"
+      ]
+    }
+  },
+  "data_sources": [
+    {
+      "publisher": "Intel",
+      "topic": "6~11세대 LGA1151/LGA1200 소켓 및 칩셋 호환성",
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000056725/processors.html"
+    },
+    {
+      "publisher": "Intel",
+      "topic": "10~11세대 CPU 및 400/500 시리즈 칩셋 호환성",
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html"
+    },
+    {
+      "publisher": "Intel",
+      "topic": "12~14세대 LGA1700 및 600/700 시리즈 칩셋 호환성",
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "AM4 칩셋 및 PCIe 기능",
+      "url": "https://www.amd.com/ko/products/processors/chipsets/am4.html"
+    },
+    {
+      "publisher": "AMD",
+      "topic": "AM5 칩셋, DDR5 및 PCIe 기능",
+      "url": "https://www.amd.com/ko/products/processors/chipsets/am5.html"
+    }
+  ]
+}
